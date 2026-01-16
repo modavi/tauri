@@ -3849,6 +3849,8 @@ fn handle_user_message<T: UserEvent>(
               f(Webview {
                 controller: webview.controller(),
                 environment: webview.environment(),
+                composition_controller: webview.composition_controller().map(|c| c.clone()),
+                container_hwnd: webview.container_hwnd(),
               });
             }
             #[cfg(target_os = "android")]
@@ -4854,6 +4856,16 @@ You may have it installed on another user account, but it is not available for t
   {
     webview_builder = webview_builder
       .with_browser_extensions_enabled(webview_attributes.browser_extensions_enabled);
+
+    // ATELIER: Enable composition controller for DirectComposition integration
+    // This allows hosting WebView2 as a visual in a DirectComposition tree
+    // Check TAURI_COMPOSITION_CONTROLLER env var, default to false
+    let use_composition = std::env::var("TAURI_COMPOSITION_CONTROLLER").as_deref() == Ok("true");
+    println!("[tauri-runtime] TAURI_COMPOSITION_CONTROLLER={:?}, use_composition={}", 
+             std::env::var("TAURI_COMPOSITION_CONTROLLER"), use_composition);
+    if use_composition {
+      webview_builder = webview_builder.with_composition_controller(true);
+    }
   }
 
   #[cfg(any(
